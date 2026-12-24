@@ -55,13 +55,18 @@ note it. Proceed; do not abort.
 Call these in parallel:
 
 ```
-get_diagnosis(job_id, 'CONTRIBUTION-MARGIN', 30, 3)
+get_diagnosis(job_id, 'CONTRIBUTION-AMT', 30, 3)
+get_diagnosis(job_id, 'CONTRIBUTION-MARGIN', 30, 2)
 get_metric_history(job_id, 'REPEAT-RATIO', 30)
 get_metric_history(job_id, 'MER', 30)
 get_metric_history(job_id, 'CONTRIBUTION-MARGIN', 30)
 get_metric_history(job_id, 'ORDER-DISC-PCT', 30)
 get_benchmarks(job_id)
 ```
+
+The first call is the whole profit tree (net sales, delivered margin,
+marketing spend, customer profitability and what drives each); the second
+splits profit after marketing into new and repeat customers.
 
 If the plan includes LTV metrics, also call:
 
