@@ -37,7 +37,8 @@ Use this skill when the founder names a specific metric or domain:
 **This skill always requires a named metric or domain.** If the founder asks an
 open question ("what should I focus on?", "how's my business?", "what's wrong?")
 without naming a metric, use `/cmo-health-check` instead — it runs the full scan
-starting from SALES-AMT and surfaces the priority issue.
+starting from CONTRIBUTION-AMT (profit after marketing) and surfaces the
+priority issue.
 
 **Do not use for the weekly ritual check.** For "how's my business this week" /
 "health check" / "weekly review", use `/cmo-health-check`.
@@ -72,15 +73,26 @@ Before calling any diagnosis tool, clarify the focus:
 "diagnose my profitability") — use that as `metrics_code`.
 
 **If the question is open without a named metric** — do not proceed with this
-skill. Route to `/cmo-health-check`, which runs the scan from SALES-AMT.
+skill. Route to `/cmo-health-check`, which runs the scan from CONTRIBUTION-AMT.
 
 **If the question names a domain but not a specific metric** (e.g. "my marketing",
-"my profitability") — use the domain root as the focus metric:
-- Marketing / spend efficiency → `MER`
-- Profitability / margins → `CONTRIBUTION-MARGIN`
+"my profitability") — use the head of that branch of the decision tree (see
+`cmo-primary`) as the focus metric:
+- Profitability / profit → `CONTRIBUTION-AMT`
+- Margins → `DELIVERED-MARGIN` (for a full margin read, use `cmo-diagnose-contribution-margin`)
+- Marketing / spend efficiency → `BUDGET-DAILY` (new-customer MER, MER, CAC and payback sit under it)
 - Sales / revenue → `SALES-AMT`
-- Repeat / retention → `REPEAT-RATIO`
-- Customer lifetime value → `LTV`
+- Repeat / retention → `SALES-COUNT-RP` (repeat ratio, repeat frequency, days to 2nd purchase)
+- Customer lifetime value → `PORTFOLIO-CONTRIBUTION-LTV`
+
+**If the founder names a metric that sits low in the tree**, it returns little
+below it (MER has only MER-PCT under it). Start at its parent instead and lead
+with the named metric in the answer:
+- `MER`, `MER-NB`, `CAC`, `PAYBACK-CYCLE` → `BUDGET-DAILY`
+- `ORDER-DISC-PCT`, `REFUND-PCT`, `RETURNS-PCT` → `AOV`
+- `COGS-PCT`, `GROSS-MARGIN`, shipping costs → `DELIVERED-MARGIN`
+- `CONVERSION-RATE`, visitors, sessions → `SALES-COUNT-NB`
+- `REPEAT-RATIO` → `SALES-COUNT-RP`
 
 ---
 
@@ -96,9 +108,10 @@ get_diagnosis(job_id, metrics_code, day_span, depth)
   points to a child you need to go further into
 
 **Examples:**
-- "Why is my margin falling?" → `get_diagnosis(job_id, 'CONTRIBUTION-MARGIN', 30, 3)`
-- "What's wrong with my marketing?" → `get_diagnosis(job_id, 'MER', 30, 3)`
-- "Diagnose my repeat business" → `get_diagnosis(job_id, 'REPEAT-RATIO', 30, 3)`
+- "Why is my margin falling?" → `get_diagnosis(job_id, 'DELIVERED-MARGIN', 30, 3)`
+- "Where is my profit going?" → `get_diagnosis(job_id, 'CONTRIBUTION-AMT', 30, 3)`
+- "What's wrong with my marketing?" / "my MER" → `get_diagnosis(job_id, 'BUDGET-DAILY', 30, 3)`
+- "Diagnose my repeat business" → `get_diagnosis(job_id, 'SALES-COUNT-RP', 30, 3)`
 - "Why are sales down this week?" → `get_diagnosis(job_id, 'SALES-AMT', 7, 3)`
 
 Note: "What should I focus on?" without a named metric is an open question —

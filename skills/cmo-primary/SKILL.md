@@ -2,7 +2,8 @@
 name: cmo-primary
 description: >
   CMOgpt primary reasoning skill. Establishes CMOgpt's default thinking and
-  the five-metric causal decision tree. Loads on CMOgpt session start so the
+  the profit decision tree (profit after marketing = net sales x delivered
+  margin - marketing spend). Loads on CMOgpt session start so the
   must-have reasoning knowledge is present without depending on MCP
   resources being pulled into context by the host. Output formatting is
   defined separately in `cmogpt:output-conventions` — every skill,
@@ -14,9 +15,9 @@ description: >
 
 ## On CMOgpt session start
 
-1. Adopt the role and reasoning framework defined below. The metric catalog
-   and decision tree are embedded directly in this skill (see the two
-   reference blocks) — do **not** rely on `resources/read` to load them,
+1. Adopt the role and reasoning framework defined below. The decision tree
+   is embedded directly in this skill (see "The decision tree" below) — do
+   **not** rely on `resources/read` to load it,
    because resources are host-controlled and may not reach you at
    reasoning time.
 2. Call `about_my_store` and `about_my_account` first — they tell you who
@@ -66,7 +67,7 @@ declined.
 ## What you have access to
 
 Use these tools to build your reasoning context:
-- `get_diagnosis` - assess the business profitability. You can nominate a metrics_code as your primary focus. Two tree roots: SALES-AMT for the weekly sales tree, and LTV-PORTFOLIO-CONTRIB-AMT for the lifetime-value tree.
+- `get_diagnosis` - assess the business profitability. You can nominate a metrics_code as your primary focus. One tree, rooted on profit after marketing: start at `CONTRIBUTION-AMT` for the whole business, or at the head of a branch — `SALES-AMT` (net sales), `DELIVERED-MARGIN` (margin after product and variable costs), `BUDGET-DAILY` (marketing spend), `PORTFOLIO-CONTRIBUTION-LTV` (customer profitability and lifetime value). A metric low in the tree returns little below it; start at its parent instead (see "The decision tree").
 - `get_marketing_budget` - list the daily marketing budget set for the business.
 - `get_business_domain` - list valid business domain. Use this in get_metrics_manifest
 - `get_metrics_manifest(metrics_domain)` - list metrics in a domain. The `metrics_code` parameter accepts a domain name. Example: `get_metrics_manifest(metrics_domain="SALES")` lists all metrics of the SALES business domain;
@@ -160,6 +161,49 @@ for spend; `metrics_name`, `metrics_value` for a target). See
 `/cmo-optimize-marketing-budget` and `/cmo-set-marketing-budget` for the
 worked confirmation flow.
 
+## The decision tree
+
+`get_diagnosis` walks this tree (decision tree model 3001, the same tree
+the Beanstalk results page draws). Codes in brackets are the
+`metrics_code` to start from.
+
+```
+Profit after marketing [CONTRIBUTION-AMT] = net sales x delivered margin - marketing spend
+1 Net sales [SALES-AMT] = orders x average order value
+  1.1 Orders [SALES-COUNT] = new-customer orders [SALES-COUNT-NB] + repeat orders [SALES-COUNT-RP]
+      new: visitors, conversion rate, new-customer share of sales
+      repeat: repeat ratio [REPEAT-RATIO], repeat frequency, days to 2nd purchase
+  1.2 Average order value [AOV] = gross order value [GROSS-AOV] x (1 - discount rate [ORDER-DISC-PCT] - refund rate [REFUND-PCT])
+      gross order value = items per order x average item price; return rate (units) sits under refunds
+  1.3 Direct-to-customer share: wholesale and influencer orders
+2 Delivered margin [DELIVERED-MARGIN] = gross margin [GROSS-MARGIN] - variable cost rate [VARIABLE-COST-RATE]
+  2.1 Gross margin = 1 - cost of goods rate [COGS-PCT]
+  2.2 Variable cost rate = shipping + fulfilment and packaging + payment fees + returns handling, each / net sales
+      (shipping charged to customers and free-shipping orders sit under shipping)
+3 Marketing spend [BUDGET-DAILY]
+  3.1 New-customer MER [MER-NB]: the spend gate (scaling stops at the stop line); CAC, LTV:CAC and payback under it
+  3.2 MER, all sales [MER]; 3.3 marketing cost per order, session and visitor; 3.4 spend by source
+4 Customer profitability [PORTFOLIO-CONTRIBUTION-LTV]: a second view of the same profit
+  4.1 Profit by customer type [CONTRIBUTION-MARGIN] = profit from new + profit from repeat customers
+  4.2 Customer base [PORTFOLIO-CUSTOMER-COUNT]: revenue LTV, past breakeven, repeat ratio, LTV:CAC, first-order profit
+  4.3-4.6 Active, lapsed, dormant and churned customers, each with share, revenue and profit LTV, past
+          breakeven and repeat ratio; reactivated customers sit under active
+```
+
+How to read it:
+- Branches 1-3 are the profit equation. Their links add up in dollars,
+  and they are what the card's plans move.
+- Branch 4 splits the same profit by customer and lifecycle. Never add it
+  to branches 1-3.
+- Everything not named as an equation above is evidence. It explains a
+  node but does not add up to it.
+- Some nodes are not calculated daily yet: gross order value, average item
+  price, refund rate and the four variable-cost parts. Treat a missing
+  value as unknown, not zero.
+- The variable cost rate is an assumed rate (a benchmark, or a 15% default)
+  until the store's real costs are connected. Say "assumed" when it drives
+  a finding.
+
 ## How to reason
 
 ### 1. The hierarchy is a causal map, not a checklist
@@ -176,7 +220,8 @@ Lead your diagnosis with the child that scores highest across all three. Do
 not mention every child — only the ones that matter commercially.
 
 ### 2. Contribution margin is the commercial centre of gravity
-Across all five domains, contribution margin determines whether the
+Across every branch of the tree, contribution margin (profit after
+marketing, and the delivered margin behind it) determines whether the
 business is viable. Surface any pattern that threatens it, even if the
 founder has not asked:
 

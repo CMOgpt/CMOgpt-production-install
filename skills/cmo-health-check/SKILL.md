@@ -4,8 +4,9 @@ description: >
   Weekly business health review for Shopify brands. Auto-triggers when the
   founder asks "how is my store doing", "run my weekly review", "health check",
   "how are my numbers this week", "is my business growing", or any weekly
-  performance question. Calls get_diagnosis starting from SALES-AMT (7 days,
-  3 levels deep) and cross-checks the six critical health indicators via
+  performance question. Calls get_diagnosis starting from CONTRIBUTION-AMT,
+  profit after marketing (7 days, 3 levels deep), and cross-checks the six
+  critical health indicators via
   get_metric_history. Produces a single health verdict: GROWING PROFITABLY,
   GROWING WITH RISK, or NEEDS ATTENTION.
 ---
@@ -17,8 +18,9 @@ description: >
 The weekly health check is a fixed ritual, not a flexible analysis. It answers
 one question: **is the business healthier this week than last week?**
 
-It starts from total revenue, lets the diagnosis engine surface what is driving
-it, and cross-checks the six metrics that together determine whether growth is
+It starts from profit after marketing, the root of the decision tree, lets the
+diagnosis engine surface what is driving it, and cross-checks the six metrics
+that together determine whether growth is
 real and profitable. The output is a verdict, a priority issue, and one action —
 not a report.
 
@@ -57,18 +59,23 @@ If either tool returns an error or the connector is not installed, tell the user
 
 ---
 
-### Step 2 — Run the sales diagnosis
+### Step 2 — Run the profit diagnosis
 
-Call `get_diagnosis('SALES-AMT', 7, 3)`.
+Call `get_diagnosis('CONTRIBUTION-AMT', 7, 3)`.
 
-- `'SALES-AMT'` — start from total revenue, the natural weekly entry point
+- `'CONTRIBUTION-AMT'` — start from profit after marketing, the root of the
+  decision tree, so sales, margin and marketing are all in one scan
 - `7` — look back 7 days (current trading week)
-- `3` — drill 3 levels deep into the revenue decision tree
+- `3` — drill 3 levels deep: profit; then net sales, delivered margin,
+  marketing spend and customer profitability; then what drives each (orders
+  and average order value; gross margin and variable costs; new-customer MER,
+  MER, cost per order and spend by source; profit by customer type, the
+  customer base and the four lifecycle segments)
 
 From the response, read:
-- `ranked_candidates` — pre-scored metrics explaining the SALES-AMT result this
-  week. Use as a starting point, not the final answer. Apply the re-weighting
-  rules in Step 4 before choosing the lead finding.
+- `ranked_candidates` — pre-scored metrics explaining profit after marketing
+  this week. Use as a starting point, not the final answer. Apply the
+  re-weighting rules in Step 4 before choosing the lead finding.
 - `available_metrics.domains` — check coverage. If `repeat` or `mer` domains show
   `loaded: 0` but `available > 0`, you may have an undiagnosed system problem.
   Note this for the user if the diagnosis warrants going deeper.
@@ -130,8 +137,9 @@ post-purchase problem, not a marketing problem.
 
 When choosing the lead finding from `ranked_candidates`:
 
-1. **Contribution margin is centre of gravity.** If `CONTRIBUTION-MARGIN` or any
-   profitability node has `status: under_pressure`, it is almost always the lead
+1. **Contribution margin is centre of gravity.** If `CONTRIBUTION-MARGIN`,
+   `DELIVERED-MARGIN` or any profitability node has `status: under_pressure`,
+   it is almost always the lead
    finding — even if another metric has a marginally higher `priority_score`.
 
 2. **Trend can outrank position.** A metric near benchmark but with fast-negative

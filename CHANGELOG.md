@@ -4,6 +4,41 @@ All notable changes to the **CMOgpt Connector** plugin are documented here.
 
 ---
 
+## [1.49] — 2026-12-24
+
+### Decision tree model 3001: skills start from the profit tree
+
+Ships together with the connector's switch to `sp_claude_get_diagnosis_v1.2`,
+which walks decision tree model 3001 (the tree the Beanstalk results page
+draws) instead of the old drivers network. The tree is rooted on profit after
+marketing: `CONTRIBUTION-AMT` = net sales (`SALES-AMT`) x delivered margin
+(`DELIVERED-MARGIN`) - marketing spend (`BUDGET-DAILY`), with customer
+profitability (`PORTFOLIO-CONTRIBUTION-LTV`) as a second view. Under v1.1 these
+skills would get nothing below the profit root, so the two must go live together.
+
+- `cmo-primary`: embeds the tree (the file promised it but didn't carry it);
+  `get_diagnosis` now names one root and four branch heads, replacing "SALES-AMT
+  and LTV-PORTFOLIO-CONTRIB-AMT"; says to start one level up for a metric low
+  in the tree, and that the variable cost rate is assumed until real costs arrive.
+- `cmo-health-check`: starts at `CONTRIBUTION-AMT` (was `SALES-AMT`), so sales,
+  margin and marketing come back in one scan.
+- `cmo-diagnose-contribution-margin`: reads `DELIVERED-MARGIN` (cost side),
+  `AOV` (discount and refund rates) and `CONTRIBUTION-MARGIN` (new vs repeat).
+  Drops `SHIPPING-SUBSIDY-PCT` and `MARKETING-PCT`, which are not metric codes.
+- `cmo-build-profit`: whole profit tree from `CONTRIBUTION-AMT`, plus the new vs
+  repeat split from `CONTRIBUTION-MARGIN`.
+- `cmo-diagnose-metrics`: branch heads for each domain (marketing ->
+  `BUDGET-DAILY`, margins -> `DELIVERED-MARGIN`, repeat -> `SALES-COUNT-RP`,
+  LTV -> `PORTFOLIO-CONTRIBUTION-LTV`; `LTV` is not a metric code), and a
+  parent map for metrics low in the tree.
+- `cmo-analyze-ltv`: starts at `PORTFOLIO-CONTRIBUTION-LTV`. `LTV-PORTFOLIO-CONTRIB-AMT`,
+  `LTV-PORTFOLIO-SALES-AMT` and `CUSTOMER-BREAK-EVEN-PCT` are not metric codes
+  (get_diagnosis answered "Unrecognized metric code"); now `PORTFOLIO-CONTRIBUTION-LTV`,
+  `PORTFOLIO-REVENUE-LTV` and `PORTFOLIO-IS-BREAK-EVEN-PCT`.
+- `cmo-version`: 1.49 (it still read 1.46).
+
+---
+
 ## [1.48] — 2026-09-17
 
 ### `cmo-output-conventions` / `cmo-pulse-card` / `cmo-primary` — Pulse Card now has no exceptions
